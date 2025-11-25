@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ pkgs, config, ... }:
 
 {
   # https://devenv.sh/basics/
@@ -28,3 +28,4 @@
 
   # See full reference at https://devenv.sh/reference/options/
 }
+

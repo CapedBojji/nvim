@@ -1,22 +1,23 @@
 # Copyright (c) 2023 BirdeeHub
 # Licensed under the MIT license
 
-# This is an empty nixCats config.
-# you may import this template directly into your nvim folder
-# and then add plugins to categories here,
-# and call the plugins with their default functions
-# within your lua, rather than through the nvim package manager's method.
-# Use the help, and the example config github:BirdeeHub/nixCats-nvim?dir=templates/example
+# Welcome to the main example config of nixCats!
+# there is a minimal flake the starter templates use
+# within the nix directory without the nixpkgs input,
+# but this one would work too!
+# Every config based on nixCats is a full nixCats.
 
-# It allows for easy adoption of nix,
-# while still providing all the extra nix features immediately.
-# Configure in lua, check for a few categories, set a few settings,
-# output packages with combinations of those categories and settings.
+# This example config doesnt use lazy.nvim, and
+# it loads everything via nix.
 
-# All the same options you make here will be automatically exported in a form available
-# in home manager and in nixosModules, as well as from other flakes.
-# each section is tagged with its relevant help section.
+# It has some useful tricks
+# in it, especially for lsps, so if you have any questions,
+# first look through the docs, and then here!
+# It has examples of most of the things you would want to do
+# in your main nvim configuration.
 
+# If there is still not adequate info, ask in discussions
+# on the nixCats repo (or open a PR to add the info to the help!)
 {
   description = "A Lua-natic's neovim flake, with extra cats! nixCats!";
 
@@ -27,10 +28,6 @@
     devenv.inputs.nixpkgs.follows = "nixpkgs";
     flake-parts.url = "github:hercules-ci/flake-parts";
 
-    # neovim-nightly-overlay = {
-    #   url = "github:nix-community/neovim-nightly-overlay";
-    # };
-
     # see :help nixCats.flake.inputs
     # If you want your plugin to be loaded by the standard overlay,
     # i.e. if it wasnt on nixpkgs, but doesnt have an extra build step.
@@ -40,6 +37,19 @@
     # overlay defined for custom builds in the overlays directory.
     # for specific tags, branches and commits, see:
     # https://nixos.org/manual/nix/stable/command-ref/new-cli/nix3-flake.html#examples
+
+    # No longer fetched to avoid forcing people to import it, but this remains here as a tutorial.
+    # How to import it into your config is shown farther down in the startupPlugins set.
+    # You put it here like this, and then below you would use it with `pkgs.neovimPlugins.hlargs`
+
+    # "plugins-hlargs" = {
+    #   url = "github:m-demare/hlargs.nvim";
+    #   flake = false;
+    # };
+
+    # neovim-nightly-overlay = {
+    #   url = "github:nix-community/neovim-nightly-overlay";
+    # };
 
   };
 
@@ -64,24 +74,40 @@
     # this allows you to use ${pkgs.stdenv.hostPlatform.system} whenever you want in those sections
     # without fear.
 
-    dependencyOverlays = import ./nix/overlays.nix { inherit inputs; };
+    # see :help nixCats.flake.outputs.overlays
+    dependencyOverlays = import ./nix/dependency.nix { inherit inputs utils; };
+
     # see :help nixCats.flake.outputs.categories
     # and
     # :help nixCats.flake.outputs.categoryDefinitions.scheme
     categoryDefinitions = import ./nix/category.nix;
 
+    # packageDefinitions:
 
-
-    # And then build a package with specific categories from above here:
+    # Now build a package with specific categories from above
     # All categories you wish to include must be marked true,
     # but false may be omitted.
     # This entire set is also passed to nixCats for querying within the lua.
+    # It is directly translated to a Lua table, and a get function is defined.
+    # The get function is to prevent errors when querying subcategories.
 
     # see :help nixCats.flake.outputs.packageDefinitions
     packageDefinitions = import ./nix/package.nix;
-  # In this section, the main thing you will need to do is change the default package name
-  # to the name of the packageDefinitions entry you wish to use as the default.
-    defaultPackageName = "nvim";
+
+    defaultPackageName = "nixCats";
+    # I did not here, but you might want to create a package named nvim.
+
+    # defaultPackageName is also passed to utils.mkNixosModules and utils.mkHomeModules
+    # and it controls the name of the top level option set.
+    # If you made a package named `nixCats` your default package as we did here,
+    # the modules generated would be set at:
+    # config.nixCats = {
+    #   enable = true;
+    #   packageNames = [ "nixCats" ]; # <- the packages you want installed
+    #   <see :h nixCats.module for options>
+    # }
+    # In addition, every package exports its own module via passthru, and is overrideable.
+    # so you can yourpackage.homeModule and then the namespace would be that packages name.
   in
   flake-parts.lib.mkFlake { inherit inputs; } {
     imports = [
@@ -89,16 +115,22 @@
     ];
     systems = nixpkgs.lib.platforms.all;
     perSystem = { pkgs, system, ... }: let
+      # and this will be our builder! it takes a name from our packageDefinitions as an argument, and builds an nvim.
       nixCatsBuilder = utils.baseBuilder luaPath {
+        # we pass in the things to make a pkgs variable to build nvim with later
         inherit nixpkgs system dependencyOverlays extra_pkg_config;
+        # and also our categoryDefinitions and packageDefinitions
       } categoryDefinitions packageDefinitions;
+      # call it with our defaultPackageName
       defaultPackage = nixCatsBuilder defaultPackageName;
     in
     {
       # these outputs will be wrapped with ${system} by utils.eachSystem
 
-      # this will make a package out of each of the packageDefinitions defined above
-      # and set the default package to the one passed in here.
+      # this will generate a set of all the packages
+      # in the packageDefinitions defined above
+      # from the package we give it.
+      # and additionally output the original as default.
       packages = utils.mkAllWithDefault defaultPackage;
 
       # choose your package for devShell
@@ -141,4 +173,5 @@
       inherit (utils) templates;
     };
   };
+
 }
