@@ -14,7 +14,7 @@ return {
         priority = 1000,
         lazy = false,
         for_cat = "general.snacks",
-        keys, 
+        keys = keys,
         after = function(plugin)
             require("snacks").setup(opts)
         end,
