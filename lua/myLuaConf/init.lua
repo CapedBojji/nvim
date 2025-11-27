@@ -12,6 +12,10 @@ require("lze").register_handlers(require('nixCatsUtils.lzUtils').for_cat)
 require('lze').register_handlers(require('lzextras').lsp)
 -- demonstrated in ./LSPs/init.lua
 
+-- NOTE: Register another one from lzextras. This one makes it so that
+-- you can auto merge plugin specs
+require("lze").register_handlers(require('lzextras').merge)
+
 -- NOTE: general plugins
 require("myLuaConf.plugins")
 
@@ -34,3 +38,6 @@ if nixCats('format') then
 end
 -- NOTE: I didnt actually include any linters or formatters in this configuration,
 -- but it is enough to serve as an example.
+
+-- Run the merge trigger to apply any merges registered above
+require("lze").h.merge.trigger()

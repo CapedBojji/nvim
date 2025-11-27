@@ -58,6 +58,9 @@
         oil-nvim
         nvim-web-devicons
       ];
+      snacks = [
+        snacks-nvim
+      ];
     };
     # You can retreive information from the
     # packageDefinitions of the package this was packaged with.
