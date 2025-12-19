@@ -1,12 +1,11 @@
-{ pkgs, config, ... }:
+{ pkgs, ... }:
 
 {
-  # https://devenv.sh/basics/
-  # env.GREET = "devenv";
 
   # https://devenv.sh/packages/
-  packages = [ 
-    pkgs.git 
+  packages = with pkgs; [ 
+    git 
+    stylua
   ];
 
   # https://devenv.sh/scripts/
@@ -28,4 +27,3 @@
 
   # See full reference at https://devenv.sh/reference/options/
 }
-
